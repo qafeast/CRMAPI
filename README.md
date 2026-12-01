@@ -5,7 +5,7 @@ A small in-memory Python API for QA tutorials covering HTTP requests, request da
 ## Run the API
 
 ```powershell
-py -m venv .venv
+py -m venv .venv or python3 -m venv .venv
 .venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 uvicorn main:app --reload
