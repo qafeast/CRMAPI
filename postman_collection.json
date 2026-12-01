@@ -1,0 +1,93 @@
+{
+  "info": {
+    "_postman_id": "9f6d5ebd-f08e-4fc5-97de-f46fd49fe9ef",
+    "name": "Tutorial CRM API",
+    "description": "Requests demonstrating CRUD, PATCH, query parameters, headers, cookies, bearer tokens, and response checks.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    { "name": "Health check", "request": { "method": "GET", "header": [], "url": "{{base_url}}/health" } },
+    {
+      "name": "List and filter contacts",
+      "request": {
+        "method": "GET",
+        "header": [
+          { "key": "X-Demo-Header", "value": "hello-api" },
+          { "key": "X-Request-ID", "value": "postman-demo-001" }
+        ],
+        "url": "{{base_url}}/contacts?status=lead&company=Northstar&search=Ava&limit=20&offset=0"
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('List returns 200', () => pm.response.to.have.status(200));",
+        "pm.test('Response includes API version header', () => pm.expect(pm.response.headers.get('X-API-Version')).to.eql('2.0.0'));",
+        "pm.test('Request ID is echoed', () => pm.expect(pm.response.headers.get('X-Request-ID')).to.eql('postman-demo-001'));",
+        "pm.test('Filtered results are an array', () => pm.expect(pm.response.json()).to.be.an('array'));"
+      ] } }]
+    },
+    { "name": "Get contact by ID", "request": { "method": "GET", "header": [], "url": "{{base_url}}/contacts/{{contact_id}}" } },
+    {
+      "name": "Create contact",
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Contact created', () => pm.response.to.have.status(201));",
+        "if (pm.response.code === 201) { pm.collectionVariables.set('created_contact_id', pm.response.json().id); }"
+      ] } }],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"first_name\": \"Sam\",\n  \"last_name\": \"Lee\",\n  \"email\": \"sam.{{$timestamp}}@example.com\",\n  \"company\": \"Acme Tutorial Co\",\n  \"phone\": \"+1-555-0198\",\n  \"status\": \"lead\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{base_url}}/contacts"
+      }
+    },
+    {
+      "name": "Replace created contact (PUT)",
+      "request": {
+        "method": "PUT",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"first_name\": \"Sam\",\n  \"last_name\": \"Lee\",\n  \"email\": \"sam.put.{{$timestamp}}@example.com\",\n  \"company\": \"Acme Tutorial Co\",\n  \"phone\": \"+1-555-0198\",\n  \"status\": \"prospect\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{base_url}}/contacts/{{created_contact_id}}"
+      }
+    },
+    {
+      "name": "Partially update sample contact (PATCH)",
+      "request": {
+        "method": "PATCH",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"status\": \"customer\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{base_url}}/contacts/{{contact_id}}"
+      }
+    },
+    { "name": "Delete created contact", "request": { "method": "DELETE", "header": [], "url": "{{base_url}}/contacts/{{created_contact_id}}" } },
+    {
+      "name": "Create cookie session",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"demo\",\n  \"password\": \"password\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{base_url}}/session/login"
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Session created', () => pm.response.to.have.status(200));"] } }]
+    },
+    { "name": "Check cookie session", "request": { "method": "GET", "header": [], "url": "{{base_url}}/session/me" } },
+    { "name": "End cookie session", "request": { "method": "DELETE", "header": [], "url": "{{base_url}}/session/logout" } },
+    {
+      "name": "Get demo bearer token (mock OAuth client credentials)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"client_id\": \"tutorial-client\",\n  \"client_secret\": \"tutorial-secret\",\n  \"grant_type\": \"client_credentials\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{base_url}}/auth/token"
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
+        "pm.test('Token issued', () => pm.response.to.have.status(200));",
+        "if (pm.response.code === 200) { pm.collectionVariables.set('access_token', pm.response.json().access_token); }"
+      ] } }]
+    },
+    { "name": "Call protected profile with bearer token", "request": { "method": "GET", "header": [{ "key": "Authorization", "value": "Bearer {{access_token}}" }], "url": "{{base_url}}/auth/profile" } }
+  ],
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000" },
+    { "key": "contact_id", "value": "1" },
+    { "key": "created_contact_id", "value": "" },
+    { "key": "access_token", "value": "" }
+  ]
+}
